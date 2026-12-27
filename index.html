@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="color-scheme" content="light only" />
   <meta name="theme-color" content="#2998ff" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
@@ -15,6 +16,7 @@
   <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
   <style>
     :root {
+      color-scheme: light only;
       --background: #f0f9ff;
       --card: #ffffff;
       --foreground: #0f172a;
@@ -29,9 +31,12 @@
     html, body {
       margin: 0;
       padding: 0;
-      height: 100%;
+      min-height: 100%;
+      min-height: 100dvh;
       overflow-x: hidden;
-      overscroll-behavior: none;
+      overscroll-behavior-y: contain;
+      color-scheme: light only;
+      background-color: var(--background);
       padding-left: env(safe-area-inset-left, 0px);
       padding-right: env(safe-area-inset-right, 0px);
       font-family: ui-rounded, "SF Pro Rounded", "Hiragino Maru Gothic ProN", "Nunito", "Trebuchet MS", "Arial Rounded MT Bold", system-ui, -apple-system, sans-serif;
@@ -122,13 +127,28 @@
     }
 
     @media (max-width: 640px) {
-      .game-shell {
-        aspect-ratio: auto;
-        height: calc(100dvh - 142px);
-        min-height: 460px;
-        max-height: 760px;
-        border-radius: 18px;
+      .app-shell {
+        height: 100vh;
+        height: 100dvh;
+        overflow: hidden;
+        padding-top: 6px;
+        padding-bottom: max(8px, env(safe-area-inset-bottom, 0px));
+        gap: 6px;
       }
+      .game-shell {
+        flex: 1 1 0%;
+        aspect-ratio: auto;
+        height: auto;
+        min-height: 0;
+        max-height: none;
+        border-radius: 16px;
+      }
+    }
+
+    .scroll-area {
+      -webkit-overflow-scrolling: touch;
+      touch-action: pan-y;
+      overscroll-behavior: contain;
     }
 
     #gameCanvas {
@@ -177,13 +197,13 @@
   </style>
 </head>
 <body class="bg-[var(--background)] text-[var(--foreground)] antialiased min-h-screen flex flex-col">
-  <div class="w-full max-w-5xl mx-auto px-3 sm:px-5 py-3 flex-1 flex flex-col gap-2.5 min-w-0">
+  <div class="app-shell w-full max-w-5xl mx-auto px-2.5 sm:px-5 py-2 sm:py-3 flex-1 flex flex-col gap-2 sm:gap-2.5 min-w-0">
 
     <!-- Compact Header Bar -->
-    <header class="flex flex-wrap items-center justify-between gap-2 min-w-0">
-      <div class="flex items-center gap-2.5 min-w-0">
-        <div class="w-9 h-9 rounded-xl bg-amber-400 border-2 border-amber-500 shadow-sm flex items-center justify-center shrink-0" aria-hidden="true">
-          <svg viewBox="0 0 24 24" class="w-5 h-5" fill="none">
+    <header class="flex items-center justify-between gap-2 min-w-0 shrink-0">
+      <div class="flex items-center gap-2 min-w-0">
+        <div class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-amber-400 border-2 border-amber-500 shadow-sm flex items-center justify-center shrink-0" aria-hidden="true">
+          <svg viewBox="0 0 24 24" class="w-4 h-4 sm:w-5 sm:h-5" fill="none">
             <path d="M4 15.5L6.5 9h10l3.5 6.5" stroke="#78350f" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
             <rect x="2.5" y="13.5" width="19" height="4.5" rx="2.2" fill="#ef4444" stroke="#78350f" stroke-width="1.8"/>
             <circle cx="7" cy="18.5" r="2.6" fill="#1e293b" stroke="#fff" stroke-width="1.1"/>
@@ -191,29 +211,29 @@
           </svg>
         </div>
         <div class="min-w-0">
-          <h1 class="text-base sm:text-lg font-extrabold leading-tight tracking-tight truncate">Zane's Turbo Rally</h1>
-          <p class="text-xs text-[var(--muted-foreground)] leading-tight truncate">With Dad, Mom, Kayliegh, Nana &amp; Papa Bowser</p>
+          <h1 class="text-sm sm:text-lg font-extrabold leading-tight tracking-tight truncate">Zane's Turbo Rally</h1>
+          <p class="hidden sm:block text-xs text-[var(--muted-foreground)] leading-tight truncate">With Dad, Mom, Kayliegh, Nana &amp; Papa Bowser</p>
         </div>
       </div>
 
-      <!-- Quick Live Controls -->
-      <div class="flex items-center gap-1.5 sm:gap-2 flex-wrap">
+      <!-- Quick Live Controls (duplicate pills stay inside Setup & Break Time on narrow phones so the game has maximum room!) -->
+      <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
         <button id="headerAssistBtn" type="button"
-          class="px-2.5 py-1.5 rounded-full text-xs font-bold border border-[var(--border)] bg-[var(--card)] hover:brightness-95 transition flex items-center gap-1.5 cursor-pointer"
+          class="hidden sm:flex px-2.5 py-1.5 rounded-full text-xs font-bold border border-[var(--border)] bg-[var(--card)] hover:brightness-95 transition items-center gap-1.5 cursor-pointer"
           title="Toggle Smart Steering Assist">
           <span id="headerAssistDot" class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
           <span>Assist: <span id="headerAssistLabel">ON</span></span>
         </button>
 
         <button id="headerAutoGasBtn" type="button"
-          class="px-2.5 py-1.5 rounded-full text-xs font-bold border border-[var(--border)] bg-[var(--card)] hover:brightness-95 transition flex items-center gap-1.5 cursor-pointer"
+          class="hidden sm:flex px-2.5 py-1.5 rounded-full text-xs font-bold border border-[var(--border)] bg-[var(--card)] hover:brightness-95 transition items-center gap-1.5 cursor-pointer"
           title="Toggle Auto-Gas">
           <span id="headerGasDot" class="w-2.5 h-2.5 rounded-full bg-sky-500"></span>
           <span>Auto-Gas: <span id="headerGasLabel">ON</span></span>
         </button>
 
         <button id="headerCalmBtn" type="button"
-          class="px-2.5 py-1.5 rounded-full text-xs font-bold border border-[var(--border)] bg-[var(--card)] hover:brightness-95 transition flex items-center gap-1.5 cursor-pointer"
+          class="hidden sm:flex px-2.5 py-1.5 rounded-full text-xs font-bold border border-[var(--border)] bg-[var(--card)] hover:brightness-95 transition items-center gap-1.5 cursor-pointer"
           title="Toggle Sensory-Friendly Calm Mode">
           <span id="headerCalmDot" class="w-2.5 h-2.5 rounded-full bg-amber-400"></span>
           <span>Calm: <span id="headerCalmLabel">ON</span></span>
@@ -236,7 +256,7 @@
 
         <button id="headerMenuBtn" type="button"
           class="px-2.5 py-1.5 rounded-full text-xs font-bold border border-[var(--border)] bg-[var(--card)] hover:brightness-95 transition cursor-pointer hidden">
-          Tracks &amp; Setup
+          Setup
         </button>
       </div>
     </header>
@@ -346,86 +366,89 @@
         </div>
       </div>
 
-      <!-- START / SETUP OVERLAY -->
-      <div id="startOverlay" class="absolute inset-0 flex items-start sm:items-center justify-center p-2 sm:p-3 bg-slate-900/15 backdrop-blur-[1px] overflow-y-auto">
-        <div class="w-full max-w-2xl rounded-3xl border-[3px] border-white shadow-[0_20px_50px_rgba(15,23,42,0.28)] px-3.5 py-2.5 sm:px-5 sm:py-3 text-slate-800 animate-pop-in my-auto" style="background: rgba(255, 255, 255, 0.93); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);">
-          <!-- Title -->
-          <div class="text-center mb-1.5 sm:mb-2">
-            <h2 class="text-2xl sm:text-4xl font-black tracking-tight text-amber-400 game-title-shadow animate-bob leading-none">
-              Zane's Turbo Rally
-            </h2>
-            <p class="text-[11px] sm:text-xs font-bold text-slate-600 mt-1">
-              Stays on the road &bull; Drives itself &bull; Race with the whole family!
-            </p>
-          </div>
+      <!-- START / SETUP OVERLAY (Pinned RACE! button can never be clipped or scrolled out of reach!) -->
+      <div id="startOverlay" class="absolute inset-0 flex items-center justify-center p-2 sm:p-3 bg-slate-900/15 backdrop-blur-[1px] overflow-hidden">
+        <div class="w-full max-w-2xl max-h-full flex flex-col rounded-3xl border-[3px] border-white shadow-[0_20px_50px_rgba(15,23,42,0.28)] text-slate-800 animate-pop-in overflow-hidden" style="background: rgba(255, 255, 255, 0.94); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);">
+          <!-- Scrollable Options Body -->
+          <div class="scroll-area flex-1 min-h-0 overflow-y-auto px-3.5 pt-2.5 pb-2 sm:px-5 sm:pt-3 sm:pb-2.5">
+            <!-- Title -->
+            <div class="text-center mb-1.5 sm:mb-2">
+              <h2 class="text-2xl sm:text-4xl font-black tracking-tight text-amber-400 game-title-shadow animate-bob leading-none">
+                Zane's Turbo Rally
+              </h2>
+              <p class="text-[11px] sm:text-xs font-bold text-slate-600 mt-1">
+                Stays on the road &bull; Drives itself &bull; Race with the whole family!
+              </p>
+            </div>
 
-          <!-- Family Racer Grid (Zane drives! 5 family members race with him) -->
-          <div class="mb-2">
-            <div class="flex flex-wrap items-center justify-between gap-1.5 mb-1 px-1">
-              <div class="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">
-                Your Family Crew <span class="text-amber-600">&bull; Zane is Driving!</span>
+            <!-- Family Racer Grid (Zane drives! 5 family members race with him) -->
+            <div class="mb-2">
+              <div class="flex flex-wrap items-center justify-between gap-1.5 mb-1 px-1">
+                <div class="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">
+                  Your Family Crew <span class="text-amber-600">&bull; Zane is Driving!</span>
+                </div>
+                <div class="flex items-center gap-1.5" aria-label="Zane's car color">
+                  <span class="text-[11px] font-bold text-slate-500">Zane's Car:</span>
+                  <div id="colorDotGroup" class="flex items-center gap-1"></div>
+                </div>
               </div>
-              <div class="flex items-center gap-1.5" aria-label="Zane's car color">
-                <span class="text-[11px] font-bold text-slate-500">Zane's Car:</span>
-                <div id="colorDotGroup" class="flex items-center gap-1"></div>
+              <div id="racerGrid" class="grid grid-cols-3 sm:grid-cols-6 gap-1.5"></div>
+            </div>
+
+            <!-- Track Picker -->
+            <div class="mb-2">
+              <div class="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 mb-1 px-1">Pick a Track</div>
+              <div id="trackGrid" class="grid grid-cols-3 gap-2"></div>
+            </div>
+
+            <!-- Assist & Sensory Options Bar -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 sm:gap-2 bg-sky-50/90 border-2 border-sky-100 rounded-2xl p-2 sm:p-2.5">
+              <label class="flex items-center justify-between gap-2 px-1 cursor-pointer select-none">
+                <div class="leading-tight">
+                  <div class="text-xs font-extrabold text-slate-800">Smart Steer Assist</div>
+                  <div class="text-[11px] font-semibold text-slate-500">Keeps kart safely on the road</div>
+                </div>
+                <button id="toggleAssist" type="button" role="switch" aria-checked="true" class="pill-switch bg-emerald-500 px-[3px]">
+                  <span class="pill-switch-knob translate-x-[22px]"></span>
+                </button>
+              </label>
+
+              <label class="flex items-center justify-between gap-2 px-1 cursor-pointer select-none">
+                <div class="leading-tight">
+                  <div class="text-xs font-extrabold text-slate-800">Auto-Gas</div>
+                  <div class="text-[11px] font-semibold text-slate-500">Cruises forward automatically</div>
+                </div>
+                <button id="toggleAutoGas" type="button" role="switch" aria-checked="true" class="pill-switch bg-sky-500 px-[3px]">
+                  <span class="pill-switch-knob translate-x-[22px]"></span>
+                </button>
+              </label>
+
+              <label class="flex items-center justify-between gap-2 px-1 cursor-pointer select-none">
+                <div class="leading-tight">
+                  <div class="text-xs font-extrabold text-slate-800">Calm Mode</div>
+                  <div class="text-[11px] font-semibold text-slate-500">Softer sounds &amp; gentle glows</div>
+                </div>
+                <button id="toggleCalm" type="button" role="switch" aria-checked="true" class="pill-switch bg-amber-400 px-[3px]">
+                  <span class="pill-switch-knob translate-x-[22px]"></span>
+                </button>
+              </label>
+
+              <div class="flex flex-wrap items-center justify-between gap-1.5 px-1">
+                <div class="inline-flex rounded-xl bg-white p-0.5 border border-sky-200" id="speedGroup">
+                  <button type="button" data-speed="cozy" class="speed-opt px-2 py-1 rounded-lg text-xs font-extrabold cursor-pointer">Cozy</button>
+                  <button type="button" data-speed="sunny" class="speed-opt px-2 py-1 rounded-lg text-xs font-extrabold cursor-pointer">Sunny</button>
+                  <button type="button" data-speed="turbo" class="speed-opt px-2 py-1 rounded-lg text-xs font-extrabold cursor-pointer">Turbo</button>
+                </div>
+                <div class="inline-flex rounded-xl bg-white p-0.5 border border-sky-200" id="lapsGroup">
+                  <button type="button" data-laps="2" class="lap-opt px-2 py-1 rounded-lg text-xs font-extrabold cursor-pointer">2L</button>
+                  <button type="button" data-laps="3" class="lap-opt px-2 py-1 rounded-lg text-xs font-extrabold cursor-pointer">3L</button>
+                </div>
               </div>
             </div>
-            <div id="racerGrid" class="grid grid-cols-3 sm:grid-cols-6 gap-1.5"></div>
           </div>
 
-          <!-- Track Picker -->
-          <div class="mb-2">
-            <div class="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 mb-1 px-1">Pick a Track</div>
-            <div id="trackGrid" class="grid grid-cols-3 gap-2"></div>
-          </div>
-
-          <!-- Assist & Sensory Options Bar -->
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 sm:gap-2 bg-sky-50/90 border-2 border-sky-100 rounded-2xl p-2 sm:p-2.5 mb-2.5">
-            <label class="flex items-center justify-between gap-2 px-1 cursor-pointer select-none">
-              <div class="leading-tight">
-                <div class="text-xs font-extrabold text-slate-800">Smart Steer Assist</div>
-                <div class="text-[11px] font-semibold text-slate-500">Keeps kart safely on the road</div>
-              </div>
-              <button id="toggleAssist" type="button" role="switch" aria-checked="true" class="pill-switch bg-emerald-500 px-[3px]">
-                <span class="pill-switch-knob translate-x-[22px]"></span>
-              </button>
-            </label>
-
-            <label class="flex items-center justify-between gap-2 px-1 cursor-pointer select-none">
-              <div class="leading-tight">
-                <div class="text-xs font-extrabold text-slate-800">Auto-Gas</div>
-                <div class="text-[11px] font-semibold text-slate-500">Cruises forward automatically</div>
-              </div>
-              <button id="toggleAutoGas" type="button" role="switch" aria-checked="true" class="pill-switch bg-sky-500 px-[3px]">
-                <span class="pill-switch-knob translate-x-[22px]"></span>
-              </button>
-            </label>
-
-            <label class="flex items-center justify-between gap-2 px-1 cursor-pointer select-none">
-              <div class="leading-tight">
-                <div class="text-xs font-extrabold text-slate-800">Calm Mode</div>
-                <div class="text-[11px] font-semibold text-slate-500">Softer sounds &amp; gentle glows</div>
-              </div>
-              <button id="toggleCalm" type="button" role="switch" aria-checked="true" class="pill-switch bg-amber-400 px-[3px]">
-                <span class="pill-switch-knob translate-x-[22px]"></span>
-              </button>
-            </label>
-
-            <div class="flex items-center justify-between gap-2 px-1">
-              <div class="inline-flex rounded-xl bg-white p-0.5 border border-sky-200" id="speedGroup">
-                <button type="button" data-speed="cozy" class="speed-opt px-2 py-1 rounded-lg text-xs font-extrabold cursor-pointer">Cozy</button>
-                <button type="button" data-speed="sunny" class="speed-opt px-2 py-1 rounded-lg text-xs font-extrabold cursor-pointer">Sunny</button>
-                <button type="button" data-speed="turbo" class="speed-opt px-2 py-1 rounded-lg text-xs font-extrabold cursor-pointer">Turbo</button>
-              </div>
-              <div class="inline-flex rounded-xl bg-white p-0.5 border border-sky-200" id="lapsGroup">
-                <button type="button" data-laps="2" class="lap-opt px-2 py-1 rounded-lg text-xs font-extrabold cursor-pointer">2L</button>
-                <button type="button" data-laps="3" class="lap-opt px-2 py-1 rounded-lg text-xs font-extrabold cursor-pointer">3L</button>
-              </div>
-            </div>
-          </div>
-
-          <!-- Big Play Button -->
-          <div class="flex justify-center">
+          <!-- Pinned Big Play Button Footer (always visible!) -->
+          <div class="shrink-0 px-3.5 pt-2 pb-2.5 sm:px-5 sm:pt-2 sm:pb-3 border-t border-sky-100 flex justify-center" style="background: rgba(255, 255, 255, 0.96);">
             <button id="startRaceBtn" type="button"
               class="touch-control w-full sm:w-auto px-12 py-2.5 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-white text-xl font-black tracking-wide shadow-[0_5px_0_#047857,0_10px_22px_rgba(16,185,129,0.4)] cursor-pointer">
               RACE!
@@ -435,8 +458,8 @@
       </div>
 
       <!-- PAUSE OVERLAY -->
-      <div id="pauseOverlay" class="hidden absolute inset-0 items-center justify-center p-4 bg-slate-900/35 backdrop-blur-sm">
-        <div class="w-full max-w-sm rounded-3xl border-[3px] border-white shadow-2xl p-5 text-slate-800 animate-pop-in text-center" style="background: rgba(255, 255, 255, 0.96);">
+      <div id="pauseOverlay" class="hidden absolute inset-0 items-center justify-center p-3 sm:p-4 bg-slate-900/35 backdrop-blur-sm overflow-hidden">
+        <div class="scroll-area w-full max-w-sm max-h-full overflow-y-auto rounded-3xl border-[3px] border-white shadow-2xl p-4 sm:p-5 text-slate-800 animate-pop-in text-center" style="background: rgba(255, 255, 255, 0.96);">
           <h3 class="text-2xl font-black text-slate-800 mb-0.5">Break Time</h3>
           <p class="text-xs font-bold text-slate-500 mb-3">Adjust helpers anytime!</p>
           <div class="grid grid-cols-2 gap-2 mb-3.5 text-xs font-extrabold">
@@ -462,39 +485,41 @@
         </div>
       </div>
 
-      <!-- VICTORY / FINISH OVERLAY -->
-      <div id="finishOverlay" class="hidden absolute inset-0 items-center justify-center p-2.5 sm:p-4 bg-slate-900/20 backdrop-blur-[1px] overflow-y-auto">
-        <div class="w-full max-w-md rounded-3xl border-[3px] border-amber-300 shadow-[0_24px_55px_rgba(15,23,42,0.3)] p-4 sm:p-5 text-slate-800 text-center animate-pop-in my-auto" style="background: rgba(255, 255, 255, 0.96);">
-          <div id="trophyWrap" class="mx-auto mb-1 w-14 h-14 flex items-center justify-center animate-bob"></div>
-          <h3 id="finishHeadline" class="text-2xl sm:text-3xl font-black text-amber-500 leading-tight">Way to Go, Zane!</h3>
-          <p id="finishSub" class="text-xs sm:text-sm font-bold text-slate-600 mt-0.5 mb-2.5">Awesome race with your family!</p>
+      <!-- VICTORY / FINISH OVERLAY (Pinned replay buttons always visible!) -->
+      <div id="finishOverlay" class="hidden absolute inset-0 items-center justify-center p-2.5 sm:p-4 bg-slate-900/20 backdrop-blur-[1px] overflow-hidden">
+        <div class="w-full max-w-md max-h-full flex flex-col rounded-3xl border-[3px] border-amber-300 shadow-[0_24px_55px_rgba(15,23,42,0.3)] text-slate-800 text-center animate-pop-in overflow-hidden" style="background: rgba(255, 255, 255, 0.96);">
+          <div class="scroll-area flex-1 min-h-0 overflow-y-auto px-4 pt-3.5 pb-2 sm:px-5 sm:pt-4">
+            <div id="trophyWrap" class="mx-auto mb-1 w-14 h-14 flex items-center justify-center animate-bob"></div>
+            <h3 id="finishHeadline" class="text-2xl sm:text-3xl font-black text-amber-500 leading-tight">Way to Go, Zane!</h3>
+            <p id="finishSub" class="text-xs sm:text-sm font-bold text-slate-600 mt-0.5 mb-2.5">Awesome race with your family!</p>
 
-          <!-- Family Podium List (6 racers!) -->
-          <div id="standingsList" class="space-y-1 mb-3 text-left"></div>
+            <!-- Family Podium List (6 racers!) -->
+            <div id="standingsList" class="space-y-1 mb-2.5 text-left"></div>
 
-          <!-- Stats Row -->
-          <div class="grid grid-cols-3 gap-2 mb-3 bg-amber-50/90 rounded-2xl p-2 border border-amber-200">
-            <div>
-              <div class="text-[11px] font-bold uppercase text-amber-700">Coins</div>
-              <div id="finishCoins" class="text-base sm:text-lg font-black text-amber-900 tabular-nums">0</div>
-            </div>
-            <div>
-              <div class="text-[11px] font-bold uppercase text-amber-700">Time</div>
-              <div id="finishTime" class="text-base sm:text-lg font-black text-amber-900 tabular-nums">0:00</div>
-            </div>
-            <div>
-              <div class="text-[11px] font-bold uppercase text-amber-700">Stars</div>
-              <div id="finishStars" class="text-base sm:text-lg font-black text-amber-500 tracking-tight">&#9733;&#9733;&#9733;</div>
+            <!-- Stats Row -->
+            <div class="grid grid-cols-3 gap-2 bg-amber-50/90 rounded-2xl p-2 border border-amber-200">
+              <div>
+                <div class="text-[11px] font-bold uppercase text-amber-700">Coins</div>
+                <div id="finishCoins" class="text-base sm:text-lg font-black text-amber-900 tabular-nums">0</div>
+              </div>
+              <div>
+                <div class="text-[11px] font-bold uppercase text-amber-700">Time</div>
+                <div id="finishTime" class="text-base sm:text-lg font-black text-amber-900 tabular-nums">0:00</div>
+              </div>
+              <div>
+                <div class="text-[11px] font-bold uppercase text-amber-700">Stars</div>
+                <div id="finishStars" class="text-base sm:text-lg font-black text-amber-500 tracking-tight">&#9733;&#9733;&#9733;</div>
+              </div>
             </div>
           </div>
 
-          <div class="grid grid-cols-2 gap-2.5">
+          <div class="shrink-0 grid grid-cols-2 gap-2.5 px-4 pt-2 pb-3 sm:px-5 border-t border-amber-100" style="background: rgba(255, 255, 255, 0.98);">
             <button id="raceAgainBtn" type="button"
-              class="touch-control py-3 rounded-2xl bg-emerald-500 text-white text-base font-black shadow-[0_5px_0_#047857] cursor-pointer">
+              class="touch-control py-2.5 sm:py-3 rounded-2xl bg-emerald-500 text-white text-base font-black shadow-[0_5px_0_#047857] cursor-pointer">
               Race Again!
             </button>
             <button id="newTrackBtn" type="button"
-              class="touch-control py-3 rounded-2xl bg-sky-500 text-white text-base font-black shadow-[0_5px_0_#0369a1] cursor-pointer">
+              class="touch-control py-2.5 sm:py-3 rounded-2xl bg-sky-500 text-white text-base font-black shadow-[0_5px_0_#0369a1] cursor-pointer">
               Pick Track
             </button>
           </div>
@@ -1242,6 +1267,7 @@
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       }
       window.addEventListener('resize', resizeCanvas);
+      if (window.visualViewport) window.visualViewport.addEventListener('resize', resizeCanvas);
       resizeCanvas();
 
       // ============================================================
