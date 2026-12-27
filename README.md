@@ -1,6 +1,6 @@
 # Zane's Turbo Rally
 
-A mobile- and tablet-friendly, autism-aware racing game inspired by Mario Kart's Assist Mode — built for **Zane** to race with **Dad**, **Mom**, **Kayliegh**, **Nana**, and **Papa Bowser**!
+A mobile- and tablet-friendly, autism-aware racing game inspired by Mario Kart's Assist Mode — built for **Zane** to race with **Dad**, **Mom**, **Sissy**, **Nana**, and **Papa Bowser**!
 
 ## Play Now
 Open the live GitHub Pages link on a phone, tablet, or computer:
