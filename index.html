@@ -778,9 +778,9 @@
       ];
 
       const SPEED_PRESETS = {
-        cozy: { maxSpeed: 8600, label: 'Cozy', aiFactor: 0.90 },
-        sunny: { maxSpeed: 10800, label: 'Sunny', aiFactor: 0.96 },
-        turbo: { maxSpeed: 13200, label: 'Turbo', aiFactor: 1.02 }
+        cozy: { maxSpeed: 2400, label: 'Cozy', aiFactor: 0.945 },
+        sunny: { maxSpeed: 3300, label: 'Sunny', aiFactor: 0.955 },
+        turbo: { maxSpeed: 4400, label: 'Turbo', aiFactor: 0.965 }
       };
 
       const ITEM_DEFS = {
@@ -2415,6 +2415,7 @@
         const others = RACERS.filter((r) => r.id !== 'zane');
         const lanes = [-0.56, 0.56, -0.24, 0.28, 0.0];
         const offsets = [580, 740, 1020, 1280, 1580];
+        const familyPaces = [0.99, 0.96, 1.01, 0.95, 1.03]; // Dad, Mom, Kayliegh, Nana, Papa Bowser
         state.rivals = others.map((racer, idx) => ({
           racer,
           z: offsets[idx],
@@ -2425,7 +2426,7 @@
           progress: offsets[idx],
           lap: 1,
           prevSeg: Math.floor(offsets[idx] / SEG_LEN),
-          basePace: 0.90 + idx * 0.03,
+          basePace: familyPaces[idx] || 0.98,
           hopY: 0,
           hopVy: 0,
           phase: idx * 1.7,
@@ -2872,19 +2873,19 @@
 
         // Gentle scenic cruise on the Start Menu & Victory Screen!
         if (state.mode === 'menu' || state.mode === 'finished') {
-          const demoSpeed = state.mode === 'finished' ? 6800 : 4800;
+          const demoSpeed = state.mode === 'finished' ? 2100 : 1550;
           state.speed = demoSpeed;
           state.playerZ = (state.playerZ + demoSpeed * dt) % track.length;
           const seg = track.segments[Math.floor(state.playerZ / SEG_LEN) % track.count];
           state.playerX += (0 - state.playerX) * dt * 3;
-          state.steerVisual += (seg.curve * 0.25 - state.steerVisual) * dt * 4;
-          state.bgOffset -= seg.curve * (demoSpeed / 12000) * dt * 120;
+          state.steerVisual += (seg.curve * 0.22 - state.steerVisual) * dt * 4;
+          state.bgOffset -= seg.curve * (demoSpeed / 4200) * dt * 80;
           state.hopY = 0;
           state.rivals.forEach((rv, i) => {
             rv.speed = demoSpeed * (0.98 + i * 0.015);
             rv.z = (rv.z + rv.speed * dt) % track.length;
           });
-          sfx.setEngine(0, false, false);
+          sfx.setEngine(0, false, false, state.calmMode);
           return;
         }
 
@@ -2902,10 +2903,9 @@
             state.mode = 'racing';
             countdownText.textContent = 'GO!';
             countdownText.classList.remove('hidden');
-            state.goBannerTimer = 0.65;
+            state.goBannerTimer = 0.7;
             sfx.playCountdown(true);
-            state.boostTimer = 0.7; // friendly starting pop!
-            state.hopVy = 210;
+            state.hopVy = 155; // smooth cheerful start hop instead of a rocket launch!
           }
           updateRaceHud();
           return;
@@ -2921,9 +2921,9 @@
         const preset = SPEED_PRESETS[state.speedPreset] || SPEED_PRESETS.cozy;
         let maxSpeed = preset.maxSpeed;
         const isBoosting = state.boostTimer > 0 || state.starTimer > 0;
-        if (state.starTimer > 0) maxSpeed *= 1.30;
-        else if (state.boostTimer > 0) maxSpeed *= 1.28;
-        if (state.coins > 0) maxSpeed *= (1 + Math.min(state.coins, 10) * 0.006);
+        if (state.starTimer > 0) maxSpeed *= 1.22;
+        else if (state.boostTimer > 0) maxSpeed *= 1.18;
+        if (state.coins > 0) maxSpeed *= (1 + Math.min(state.coins, 10) * 0.004);
 
         if (state.starTimer > 0) state.starTimer = Math.max(0, state.starTimer - dt);
         if (state.boostTimer > 0) state.boostTimer = Math.max(0, state.boostTimer - dt);
@@ -2948,38 +2948,38 @@
         const gasPressed = state.keys.up || state.touch.gas;
         const brakePressed = state.keys.down;
 
-        // Acceleration (Auto-Gas ON by default!)
+        // Smooth, gentle acceleration (Auto-Gas ON by default!)
         if (state.autoGas) {
           if (brakePressed) {
-            state.speed -= maxSpeed * 0.7 * dt;
+            state.speed -= maxSpeed * 0.55 * dt;
           } else {
-            const target = gasPressed ? maxSpeed * 1.05 : (isBoosting ? maxSpeed : maxSpeed * 0.96);
-            const accel = target > state.speed ? maxSpeed * 0.85 : maxSpeed * 0.6;
+            const target = gasPressed ? maxSpeed * 1.04 : (isBoosting ? maxSpeed : maxSpeed * 0.96);
+            const accel = target > state.speed ? maxSpeed * 0.42 : maxSpeed * 0.40;
             state.speed += Math.sign(target - state.speed) * Math.min(Math.abs(target - state.speed), accel * dt);
           }
         } else {
           if (gasPressed || isBoosting) {
-            state.speed += maxSpeed * 0.92 * dt;
+            state.speed += maxSpeed * 0.48 * dt;
           } else if (brakePressed) {
-            state.speed -= maxSpeed * 1.2 * dt;
+            state.speed -= maxSpeed * 0.85 * dt;
           } else {
-            state.speed -= maxSpeed * 0.48 * dt;
+            state.speed -= maxSpeed * 0.34 * dt;
           }
         }
 
         // Gentle off-road slowdown only when Smart Steer is OFF
         if (!state.smartSteer && Math.abs(state.playerX) > 1.06 && !isBoosting) {
-          state.speed = Math.min(state.speed, maxSpeed * 0.66);
-          if (Math.random() < dt * 10) {
-            spawnParticles(1, W * 0.5 + (Math.random() - 0.5) * 70, H * 0.84, [track.def.grassA, '#fde68a'], 55);
+          state.speed = Math.min(state.speed, maxSpeed * 0.68);
+          if (Math.random() < dt * 8) {
+            spawnParticles(1, W * 0.5 + (Math.random() - 0.5) * 70, H * 0.84, [track.def.grassA, '#fde68a'], 45);
           }
         }
-        state.speed = Math.max(state.autoGas ? 2400 : 0, Math.min(maxSpeed * 1.08, state.speed));
+        state.speed = Math.max(state.autoGas ? preset.maxSpeed * 0.35 : 0, Math.min(maxSpeed * 1.06, state.speed));
         const speedRatio = state.speed / preset.maxSpeed;
 
-        // Steering input
+        // Steering input (smooth and comfy for little thumbs!)
         const steerInput = (steerRight ? 1 : 0) - (steerLeft ? 1 : 0);
-        const steerPower = 1.65 * (0.45 + 0.55 * Math.min(1, speedRatio));
+        const steerPower = 1.45 * (0.55 + 0.45 * Math.min(1, speedRatio));
         state.playerX += steerInput * steerPower * dt;
 
         // Road curvature & Mario Kart-style Smart Steering Assist!
@@ -3121,25 +3121,32 @@
             state.starTimer > 0 ? ['#facc15', '#f472b6', '#38bdf8', '#34d399'] : ['#38bdf8', '#ffffff', '#fde047'], 65);
         }
 
-        // Update AI Buddies (friendly rubber-banding so race stays exciting!)
+        // Update Family Racers (lively close-pack racing with a friendly Top-3 finish nudge!)
+        const rivalsAheadCount = state.rivals.filter((r) => r.progress > state.progress).length;
+        const onFinalStretch = state.lap === state.totalLaps && state.playerZ > track.length * 0.30;
         state.rivals.forEach((rv) => {
           rv.laneTimer -= dt;
           if (rv.laneTimer <= 0) {
-            rv.laneTimer = 1.8 + Math.random() * 2.2;
-            rv.targetX = (Math.random() - 0.5) * 1.15;
+            rv.laneTimer = 1.9 + Math.random() * 2.2;
+            rv.targetX = (Math.random() - 0.5) * 1.1;
           }
-          rv.x += (rv.targetX - rv.x) * Math.min(1, dt * 1.8);
+          rv.x += (rv.targetX - rv.x) * Math.min(1, dt * 1.6);
 
-          // Rubber-band gently around player progress
+          // Tight rubber-banding keeps Dad, Mom, Kayliegh, Nana & Papa Bowser in the action!
           const gap = rv.progress - state.progress;
           let mult = preset.aiFactor * rv.basePace;
-          if (gap > 9000) mult *= 0.82;
-          else if (gap > 4500) mult *= 0.90;
-          else if (gap < -6500) mult *= 1.18;
-          else if (gap < -2500) mult *= 1.09;
+          if (gap > 7500) mult *= 0.80;
+          else if (gap > 3200) mult *= 0.88;
+          else if (gap < -5000) mult *= 1.18;
+          else if (gap < -1800) mult *= 1.08;
+
+          // Subtle final-stretch assist so Zane feels challenged yet almost always finishes Top 3!
+          if (onFinalStretch && rivalsAheadCount >= 2 && gap > 100) {
+            mult *= 0.86;
+          }
 
           const targetSpd = preset.maxSpeed * mult;
-          rv.speed += (targetSpd - rv.speed) * Math.min(1, dt * 2.5);
+          rv.speed += (targetSpd - rv.speed) * Math.min(1, dt * 1.8);
           rv.z += rv.speed * dt;
           rv.progress += rv.speed * dt;
           if (rv.z >= track.length) rv.z -= track.length;
@@ -3543,7 +3550,7 @@
                   const kScale = Math.min(1.65, p1.scale * worldScaleFactor * 0.92);
                   if (kScale > 0.08) {
                     drawKartRear(ctx, rv.racer, rx, ry, kScale, {
-                      speedRatio: rv.speed / 10000,
+                      speedRatio: rv.speed / (SPEED_PRESETS[state.speedPreset].maxSpeed),
                       steer: (rv.targetX - rv.x) * 1.6,
                       hopOffset: rv.hopY * kScale * 0.28,
                       phase: rv.phase,
