@@ -1,0 +1,17 @@
+{
+  "name": "Zane's Turbo Rally",
+  "short_name": "Zane's Rally",
+  "description": "Kid-friendly Assist Mode racing game with Dad, Mom, Kayliegh, Nana, and Papa Bowser!",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#bae6fd",
+  "theme_color": "#2998ff",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
