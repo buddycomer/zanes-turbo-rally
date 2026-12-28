@@ -230,8 +230,8 @@
         <button id="headerAssistBtn" type="button"
           class="hidden sm:flex px-2.5 py-1.5 rounded-full text-xs font-bold border border-[var(--border)] bg-[var(--card)] hover:brightness-95 transition items-center gap-1.5 cursor-pointer"
           title="Toggle Smart Steering Assist">
-          <span id="headerAssistDot" class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
-          <span>Assist: <span id="headerAssistLabel">ON</span></span>
+          <span id="headerAssistDot" class="w-2.5 h-2.5 rounded-full bg-slate-400"></span>
+          <span>Assist: <span id="headerAssistLabel">OFF</span></span>
         </button>
 
         <button id="headerAutoGasBtn" type="button"
@@ -296,8 +296,8 @@
 
           <!-- Center Assist / Speed Status Pill -->
           <div id="assistActivePill" class="hidden md:flex hud-glass rounded-full px-3 py-1 items-center gap-1.5 transition-all">
-            <span id="assistActiveDot" class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
-            <span id="assistActiveText" class="text-xs font-extrabold text-slate-700">Smart Steer Active</span>
+            <span id="assistActiveDot" class="w-2.5 h-2.5 rounded-full bg-slate-400"></span>
+            <span id="assistActiveText" class="text-xs font-extrabold text-slate-700">Manual Steering</span>
           </div>
 
           <!-- Right: Mini-map + Pause -->
@@ -386,7 +386,7 @@
                 Zane's Turbo Rally
               </h2>
               <p class="text-[11px] sm:text-xs font-bold text-slate-600 mt-1">
-                Stays on the road &bull; Drives itself &bull; Race with the whole family!
+                No crashes &bull; Drives itself &bull; Race with the whole family!
               </p>
             </div>
 
@@ -417,8 +417,8 @@
                   <div class="text-xs font-extrabold text-slate-800">Smart Steer Assist</div>
                   <div class="text-[11px] font-semibold text-slate-500">Keeps kart safely on the road</div>
                 </div>
-                <button id="toggleAssist" type="button" role="switch" aria-checked="true" class="pill-switch bg-emerald-500 px-[3px]">
-                  <span class="pill-switch-knob translate-x-[22px]"></span>
+                <button id="toggleAssist" type="button" role="switch" aria-checked="false" class="pill-switch bg-slate-300 px-[3px]">
+                  <span class="pill-switch-knob translate-x-0"></span>
                 </button>
               </label>
 
@@ -472,7 +472,7 @@
           <h3 class="text-2xl font-black text-slate-800 mb-0.5">Break Time</h3>
           <p class="text-xs font-bold text-slate-500 mb-3">Adjust helpers anytime!</p>
           <div class="grid grid-cols-2 gap-2 mb-3.5 text-xs font-extrabold">
-            <button id="pauseAssistBtn" type="button" class="py-2 px-2 rounded-xl border-2 border-emerald-300 bg-emerald-50 text-emerald-900 cursor-pointer">Assist: ON</button>
+            <button id="pauseAssistBtn" type="button" class="py-2 px-2 rounded-xl border-2 border-slate-200 bg-slate-50 text-slate-700 cursor-pointer">Assist: OFF</button>
             <button id="pauseAutoGasBtn" type="button" class="py-2 px-2 rounded-xl border-2 border-sky-300 bg-sky-50 text-sky-900 cursor-pointer">Auto-Gas: ON</button>
             <button id="pauseCalmBtn" type="button" class="py-2 px-2 rounded-xl border-2 border-amber-300 bg-amber-50 text-amber-900 cursor-pointer">Calm: ON</button>
             <button id="pauseSoundBtn" type="button" class="py-2 px-2 rounded-xl border-2 border-slate-200 bg-slate-50 text-slate-800 cursor-pointer">Sound: ON</button>
@@ -1153,7 +1153,7 @@
         selectedRacerId: 'zane',
         zaneColorId: 'red',
         selectedTrackId: 'meadow',
-        smartSteer: true,
+        smartSteer: false,
         autoGas: true,
         calmMode: true,
         speedPreset: 'cozy',
@@ -2028,7 +2028,14 @@
         btnGas.classList.toggle('hidden', state.autoGas);
 
         // Pause menu helper buttons
-        if (pauseAssistBtn) pauseAssistBtn.textContent = `Assist: ${state.smartSteer ? 'ON' : 'OFF'}`;
+        if (pauseAssistBtn) {
+          pauseAssistBtn.textContent = `Assist: ${state.smartSteer ? 'ON' : 'OFF'}`;
+          pauseAssistBtn.className = `py-2 px-2 rounded-xl border-2 cursor-pointer ${
+            state.smartSteer
+              ? 'border-emerald-300 bg-emerald-50 text-emerald-900'
+              : 'border-slate-200 bg-slate-50 text-slate-700'
+          }`;
+        }
         if (pauseAutoGasBtn) pauseAutoGasBtn.textContent = `Auto-Gas: ${state.autoGas ? 'ON' : 'OFF'}`;
         if (pauseCalmBtn) pauseCalmBtn.textContent = `Calm: ${state.calmMode ? 'ON' : 'OFF'}`;
         if (pauseSoundBtn) pauseSoundBtn.textContent = `Sound: ${sfx.enabled ? 'ON' : 'OFF'}`;
@@ -2891,8 +2898,9 @@
           else if (gap < -5000) mult *= 1.18;
           else if (gap < -1800) mult *= 1.08;
 
-          // Subtle final-stretch assist so Zane feels challenged yet almost always finishes Top 3!
-          if (onFinalStretch && rivalsAheadCount >= 2 && gap > -150) {
+          // Friendly final-stretch Top-3 cushion when Smart Steer Assist is ON
+          // (With Assist OFF, Zane has genuine agency over where he finishes!)
+          if (state.smartSteer && onFinalStretch && rivalsAheadCount >= 2 && gap > -150) {
             mult *= 0.82;
           }
 
