@@ -791,9 +791,9 @@
       ];
 
       const SPEED_PRESETS = {
-        cozy: { maxSpeed: 2400, label: 'Cozy', aiFactor: 0.945 },
-        sunny: { maxSpeed: 3300, label: 'Sunny', aiFactor: 0.955 },
-        turbo: { maxSpeed: 4400, label: 'Turbo', aiFactor: 0.965 }
+        cozy: { maxSpeed: 2400, label: 'Cozy', aiFactor: 0.99 },
+        sunny: { maxSpeed: 3300, label: 'Sunny', aiFactor: 1.005 },
+        turbo: { maxSpeed: 4400, label: 'Turbo', aiFactor: 1.02 }
       };
 
       const ITEM_DEFS = {
@@ -2720,7 +2720,7 @@
 
         // Gentle off-road slowdown only when Smart Steer is OFF
         if (!state.smartSteer && Math.abs(state.playerX) > 1.06 && !isBoosting) {
-          state.speed = Math.min(state.speed, maxSpeed * 0.68);
+          state.speed = Math.min(state.speed, maxSpeed * 0.76);
           if (Math.random() < dt * 8) {
             spawnParticles(1, W * 0.5 + (Math.random() - 0.5) * 70, H * 0.84, [track.def.grassA, '#fde68a'], 45);
           }
@@ -2824,7 +2824,7 @@
           const seg = track.segments[(newSegIdx + offset) % track.count];
 
           if (seg.boostPad && state.padCooldown <= 0 && Math.abs(state.playerX - seg.boostLane) < 0.36) {
-            state.boostTimer = Math.max(state.boostTimer, 1.5);
+            state.boostTimer = Math.max(state.boostTimer, 1.1);
             state.padCooldown = 0.7;
             state.hopVy = Math.max(state.hopVy, 175);
             sfx.playBoost();
@@ -2858,7 +2858,7 @@
                 showItemToast(`Got ${ITEM_DEFS[pick].name}`, 2.0);
               } else {
                 // Friendly bonus turbo if already holding an item!
-                state.boostTimer = Math.max(state.boostTimer, 1.4);
+                state.boostTimer = Math.max(state.boostTimer, 0.85);
                 spawnFloatingText('BONUS BOOST!', W * 0.5, H * 0.56, '#fde047');
               }
               spawnParticles(14, W * 0.5, H * 0.70, ['#f472b6', '#facc15', '#38bdf8', '#34d399'], 170);
@@ -2872,9 +2872,11 @@
             state.starTimer > 0 ? ['#facc15', '#f472b6', '#38bdf8', '#34d399'] : ['#38bdf8', '#ffffff', '#fde047'], 65);
         }
 
-        // Update Family Racers (lively close-pack racing with a friendly Top-3 finish nudge!)
+        // Update Family Racers (smooth Mario Kart-style rubber-banding keeps every race close!)
         const rivalsAheadCount = state.rivals.filter((r) => r.progress > state.progress).length;
-        const onFinalStretch = state.lap === state.totalLaps && state.playerZ > track.length * 0.30;
+        const playerRank = rivalsAheadCount + 1;
+        const isFinalLap = state.lap === state.totalLaps;
+        const onFinalStretch = isFinalLap && state.playerZ > track.length * 0.30;
         state.rivals.forEach((rv) => {
           rv.laneTimer -= dt;
           if (rv.laneTimer <= 0) {
@@ -2890,18 +2892,25 @@
           }
           rv.currentSurge += (rv.surgeOffset - rv.currentSurge) * Math.min(1, dt * 0.9);
 
-          // Tight rubber-banding keeps Dad, Mom, Sissy, Nana & Papa Bowser in the action!
+          // Smooth continuous rubber-banding:
+          // - Behind Zane (gap < 0): ramp up smoothly so rivals chase him in the mirror!
+          // - Ahead of Zane (gap > 1600): ease off gently so rivals stay visible ahead without gifting a win.
           const gap = rv.progress - state.progress;
-          let mult = preset.aiFactor * (rv.basePace + rv.currentSurge);
-          if (gap > 7500) mult *= 0.80;
-          else if (gap > 3200) mult *= 0.88;
-          else if (gap < -5000) mult *= 1.18;
-          else if (gap < -1800) mult *= 1.08;
+          let rb = 1.0;
+          if (gap < 0) {
+            const behind = -gap;
+            rb = 1.0 + Math.min(0.32, (behind / 5200) * 0.28);
+            if (isFinalLap && playerRank === 1) rb += 0.03;
+          } else if (gap > 1600) {
+            rb = 1.0 - Math.min(0.22, ((gap - 1600) / 8500) * 0.22);
+          }
+
+          let mult = preset.aiFactor * (rv.basePace + rv.currentSurge) * rb;
 
           // Friendly final-stretch Top-3 cushion when Smart Steer Assist is ON
-          // (With Assist OFF, Zane has genuine agency over where he finishes!)
+          // (With Assist OFF, Zane earns every spot from 1st to 6th!)
           if (state.smartSteer && onFinalStretch && rivalsAheadCount >= 2 && gap > -150) {
-            mult *= 0.82;
+            mult *= 0.86;
           }
 
           const targetSpd = preset.maxSpeed * mult;
